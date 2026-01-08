@@ -1,64 +1,126 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
 
 export default function Home() {
+  const [ipaUrl, setIpaUrl] = useState("");
+  const [bundleId, setBundleId] = useState("");
+  const [version, setVersion] = useState("1.0.0");
+  const [filename, setFilename] = useState("myapp.ipa");
+  const [installLink, setInstallLink] = useState<string | null>(null);
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const response = await fetch("/api/receive", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        ipaUrl,
+        bundleId,
+        version,
+        filename,
+      }),
+    });
+    if (response.ok) {
+      const baseUrl = window.location.origin;
+      const plistUrl = `${baseUrl}/api/download.plist`;
+      setInstallLink(
+        `itms-services://?action=download-manifest&url=${encodeURIComponent(
+          plistUrl,
+        )}`,
+      );
+    } else {
+      setInstallLink(null);
+    }
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <div className="min-h-screen bg-[#f6f1e7] text-slate-900">
+      <div className="absolute inset-0 -z-10 overflow-hidden">
+        <div className="absolute -left-24 top-0 h-72 w-72 rounded-full bg-[#f5b97a]/40 blur-3xl" />
+        <div className="absolute right-0 top-20 h-80 w-80 rounded-full bg-[#8bd3c7]/40 blur-3xl" />
+        <div className="absolute bottom-0 left-1/3 h-64 w-64 rounded-full bg-[#f3a6c4]/30 blur-3xl" />
+      </div>
+      <main className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-12 lg:flex-row lg:items-start lg:px-12 lg:py-20">
+        <section className="flex flex-1 flex-col gap-6">
+          <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white/70 px-4 py-2 text-sm font-semibold uppercase tracking-[0.2em] text-slate-700">
+            IPA · OTA · Plist
+          </div>
+          <h1 className="text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl">
+            在线 IPA 安装链接生成器
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+        </section>
+
+        <section className="flex flex-1 flex-col gap-6 rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-xl">
+          <div>
+            <h2 className="text-2xl font-semibold text-slate-900">生成参数</h2>
+            <p className="mt-2 text-sm text-slate-500">
+              输入完成后即可复制下载地址，内容预览会自动更新。
+            </p>
+          </div>
+          <form className="grid gap-4" onSubmit={handleSubmit}>
+            <label className="grid gap-2 text-sm font-medium text-slate-700">
+              ipa 下载地址
+              <input
+                className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base text-slate-900 outline-none transition focus:border-slate-400"
+                placeholder="https://example.com/app.ipa"
+                value={ipaUrl}
+                onChange={(event) => setIpaUrl(event.target.value)}
+              />
+            </label>
+            <label className="grid gap-2 text-sm font-medium text-slate-700">
+              App 包名
+              <input
+                className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base text-slate-900 outline-none transition focus:border-slate-400"
+                placeholder="com.example.app"
+                value={bundleId}
+                onChange={(event) => setBundleId(event.target.value)}
+              />
+            </label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="grid gap-2 text-sm font-medium text-slate-700">
+                版本号
+                <input
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base text-slate-900 outline-none transition focus:border-slate-400"
+                  placeholder="1.2.3"
+                  value={version}
+                  onChange={(event) => setVersion(event.target.value)}
+                />
+              </label>
+              <label className="grid gap-2 text-sm font-medium text-slate-700">
+                下载文件名
+                <input
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base text-slate-900 outline-none transition focus:border-slate-400"
+                  placeholder="myapp.ipa"
+                  value={filename}
+                  onChange={(event) => setFilename(event.target.value)}
+                />
+              </label>
+            </div>
+            <button
+              type="submit"
+              className="mt-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-700"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+              提交并保存
+            </button>
+          </form>
+          {installLink ? (
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-sm font-semibold text-slate-900">
+                安装入口已生成
+              </p>
+              <a
+                title="Install"
+                href={installLink}
+                className="mt-4 inline-flex items-center justify-center rounded-full bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-slate-700"
+              >
+                Install
+              </a>
+            </div>
+          ) : null}
+        </section>
       </main>
     </div>
   );
