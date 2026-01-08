@@ -8,31 +8,46 @@ export default function Home() {
   const [version, setVersion] = useState("1.0.0");
   const [filename, setFilename] = useState("myapp.ipa");
   const [installLink, setInstallLink] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const response = await fetch("/api/receive", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        ipaUrl,
-        bundleId,
-        version,
-        filename,
-      }),
-    });
-    if (response.ok) {
-      const baseUrl = window.location.origin;
-      const plistUrl = `${baseUrl}/api/download.plist`;
-      setInstallLink(
-        `itms-services://?action=download-manifest&url=${encodeURIComponent(
-          plistUrl,
-        )}`,
-      );
-    } else {
+    setIsSubmitting(true);
+    setSubmitError(null);
+    try {
+      const response = await fetch("/api/receive", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ipaUrl,
+          bundleId,
+          version,
+          filename,
+        }),
+      });
+      if (response.ok) {
+        const baseUrl = window.location.origin;
+        const plistUrl = `${baseUrl}/api/download.plist`;
+        setInstallLink(
+          `itms-services://?action=download-manifest&url=${encodeURIComponent(
+            plistUrl,
+          )}`,
+        );
+      } else {
+        const data = (await response.json().catch(() => null)) as
+          | { error?: string }
+          | null;
+        setInstallLink(null);
+        setSubmitError(data?.error ?? "提交失败，请检查参数后重试。");
+      }
+    } catch {
       setInstallLink(null);
+      setSubmitError("网络异常，请稍后重试。");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -62,7 +77,7 @@ export default function Home() {
           </div>
           <form className="grid gap-4" onSubmit={handleSubmit}>
             <label className="grid gap-2 text-sm font-medium text-slate-700">
-              ipa 下载地址
+              IPA Download Url
               <input
                 className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base text-slate-900 outline-none transition focus:border-slate-400"
                 placeholder="https://example.com/app.ipa"
@@ -71,7 +86,7 @@ export default function Home() {
               />
             </label>
             <label className="grid gap-2 text-sm font-medium text-slate-700">
-              App 包名
+              App 包名 / Bundle Id
               <input
                 className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base text-slate-900 outline-none transition focus:border-slate-400"
                 placeholder="com.example.app"
@@ -101,27 +116,36 @@ export default function Home() {
             </div>
             <button
               type="submit"
-              className="mt-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-700"
+              className="mt-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-400"
+              disabled={isSubmitting}
             >
-              提交并保存
+              {isSubmitting ? "提交中..." : "提交并保存"}
             </button>
           </form>
-          {installLink ? (
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-              <p className="text-sm font-semibold text-slate-900">
-                安装入口已生成
-              </p>
-              <a
-                title="Install"
-                href={installLink}
-                className="mt-4 inline-flex items-center justify-center rounded-full bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-slate-700"
-              >
-                Install
-              </a>
+          {submitError ? (
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+              {submitError}
             </div>
           ) : null}
+          
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <p className="text-sm font-semibold text-slate-900">
+              {installLink ? '安装入口已生成' : 'x 安装入口未就绪'}
+            </p>
+            <a
+              title="Install"
+              href={installLink || ''}
+              className="mt-4 inline-flex items-center justify-center rounded-full bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-slate-700"
+            >
+              Install
+            </a>
+          </div>
         </section>
       </main>
+
+      <section className="text-center">
+          Link: <a href="https://offcornerdev.com/bundleid.html" target="_blank">Bundle Id Finder</a>
+        </section>
     </div>
   );
 }
